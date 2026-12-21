@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Furplay</title>
+<meta name="description" content="Furplay on the web: meet pups nearby, chat with their humans, plan playdates, and share care with your pack. Same account as the app.">
+<meta name="robots" content="noindex">
+<meta name="apple-itunes-app" content="app-id=6842365030">
+<meta name="theme-color" content="#FCF6F1">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="appbar" class="appbar" hidden>
+  <img class="icon" src="/icon.png" alt="">
+  <div class="grow">
+    <span class="desk"><strong>Furplay works best on your iPhone.</strong> Alerts for new matches, live walks, check-ins, and widgets live in the app, and everything here is already&nbsp;there.</span>
+    <span class="phone"><strong>Never miss a match.</strong> Get the&nbsp;app.</span>
+  </div>
+  <a class="b small phone" href="https://apps.apple.com/app/id6842365030">Get the app</a>
+  <button class="b small desk" id="appbar-qr" type="button">Get the app</button>
+  <button class="x" id="appbar-x" type="button" aria-label="Hide">×</button>
+</div>
+<div id="root"></div>
+<dialog id="dlg"></dialog>
+<script src="vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
+<script src="app.js"></script>
+</body>
+</html>
