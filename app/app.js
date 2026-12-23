@@ -51,6 +51,11 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const root = $('#root');
 const dlg = $('#dlg');
+// Anonymous usage (../usage.js): screen names, named taps, and flow steps only. Never typed text, names, or emails.
+const U = window.usage || { screen() {}, tap() {}, step() {}, log() {}, setSharing() {}, sharing: false };
+const SCREEN = { discover: 'Discover', home: 'Home', inbox: 'Inbox', playdates: 'Playdates', care: 'Care', pack: 'Pack', shelter: 'Shelter pets', borrow: 'Borrow a pup', profile: 'Profile' };
+function firstValue(step) { const k = `usage.first.${step}`; if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); U.step('first_value', step); }
+dlg.addEventListener('close', () => { if (S.session && S.mode !== 'new' && SCREEN[S.view] && $('#view')) U.screen(S.view === 'inbox' && S.chat ? 'Chat' : SCREEN[S.view]); });
 
 /* ---------- helpers ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -221,6 +226,8 @@ function plansDialog(reason = '') {
         <div class="price">$${PRICE.yearly} <span class="meta">a year</span></div>
         <div class="was"><s>$${(PRICE.monthly * 12).toFixed(2)}</s> \u00b7 about $${(PRICE.yearly / 12).toFixed(2)} a month</div>
         <div class="was">${kept('1-month free trial if you haven\u2019t had Plus before')}</div></div>`;
+  U.screen('Paywall');
+  U.step('paywall', plus ? 'shown_plus' : 'shown');
   const perks = [
     ['See who likes you', 'Match instantly with pups who already said yes.'],
     ['Unlimited likes', `Free is ${FREE_LIKES} a day. Plus never runs out.`],
@@ -246,7 +253,7 @@ function plansDialog(reason = '') {
       <div class="billing"><div class="t">Monthly</div><div class="price">$${PRICE.monthly} <span class="meta">a month</span></div></div></div>
       <div class="card"><div class="applock"><img src="qr-app-store.png" alt="QR code for Furplay on the App Store">
         <div><h3>Start Plus in the app</h3><p class="meta" style="margin:0">${kept('Plus is bought through Apple in the iPhone app. Scan to open it, then tap Get Furplay Plus. It works here as soon as it\u2019s on.')}</p>
-        <div class="actions"><a class="b small" href="${APP_STORE}">Open the App Store</a></div></div></div></div>
+        <div class="actions"><a class="b small" href="${APP_STORE}" data-track="paywall_open_app_store">Open the App Store</a></div></div></div></div>
       <p class="meta">${kept('Prices are in US dollars. The App Store shows the price for your country. Plans renew until you cancel in your Apple ID settings, at least 24 hours before the period ends.')}
         <a href="/terms/">Terms</a> \u00b7 <a href="/privacy/">Privacy</a></p>`}
     <table class="chart"><thead><tr><th></th><th>Free</th><th>Plus</th></tr></thead><tbody>
@@ -287,6 +294,8 @@ function appBar() {
 
 /* ---------- Sign in (SignInSettings.swift) ---------- */
 function renderSignIn(mode = 'password', note = '') {
+  U.lastView = null; U.screen('Sign in');
+  U.step('signup', mode === 'verify' ? 'code_sent' : 'shown', { method: mode === 'password' ? 'password' : 'code' });
   const email = esc(localStorage.getItem('furplay.web.email') || '');
   root.innerHTML = `
   <div class="signin">
@@ -295,8 +304,8 @@ function renderSignIn(mode = 'password', note = '') {
       <h2 style="text-align:center">${mode === 'verify' ? 'Check your <em>inbox</em>' : 'Playdates for <em>your pup</em>'}</h2>
       <p class="meta" style="text-align:center;margin:-4px 0 16px">${kept(mode === 'verify' ? 'We sent a code to your email. Type it here.' : 'Free to use. Sign in with the same account as the app, or start a new one here.')}</p>
       ${mode === 'verify' ? '' : `<div class="tabs" role="tablist">
-        <button role="tab" aria-selected="${mode === 'password'}" data-mode="password">Password</button>
-        <button role="tab" aria-selected="${mode === 'code'}" data-mode="code">Email a code</button></div>`}
+        <button role="tab" aria-selected="${mode === 'password'}" data-mode="password" data-track="signin_password">Password</button>
+        <button role="tab" aria-selected="${mode === 'code'}" data-mode="code" data-track="signin_code">Email a code</button></div>`}
       <form class="form" id="f">
         <div class="field"><label for="em">Email address</label><input id="em" type="email" autocomplete="email" required value="${email}" ${mode === 'verify' ? 'readonly' : ''}></div>
         ${mode === 'password' ? '<div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>' : ''}
@@ -321,8 +330,10 @@ function renderSignIn(mode = 'password', note = '') {
       const email = $('#em').value.trim().toLowerCase();
       localStorage.setItem('furplay.web.email', email);
       if (mode === 'password') {
+        U.step('signup', 'password_entered');
         const { error } = await sb.auth.signInWithPassword({ email, password: $('#pw').value });
         if (error) throw error;
+        U.step('signup', 'signed_in', { method: 'password' });
       } else if (mode === 'code') {
         const npw = $('#npw').value;
         if (npw && npw.length < 8) throw new Error('Passwords need at least 8 characters.');
@@ -331,8 +342,10 @@ function renderSignIn(mode = 'password', note = '') {
         if (error) throw error;
         renderSignIn('verify');
       } else {
+        U.step('signup', 'code_entered');
         const { error } = await sb.auth.verifyOtp({ email, token: $('#code').value.trim(), type: 'email' });
         if (error) throw error;
+        U.step('signup', 'signed_in', { method: 'code' });
         const npw = sessionStorage.getItem('furplay.web.newpw');
         sessionStorage.removeItem('furplay.web.newpw');
         if (npw) { const { error: pe } = await sb.auth.updateUser({ password: npw }); if (!pe) toast('Password saved. Use it next time, here or in the app.'); }
@@ -434,7 +447,7 @@ function renderShell() {
       <a class="brand" href="/"><img src="/icon.png" alt=""><span class="wordmark">fur<em>play</em></span></a>
       <nav class="nav">${items.map(([k, t]) => `<button data-view="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${ICON[k] || ''}${t}${badge(k)}</button>`).join('')}
         <div class="sep"></div>
-        <button data-plusnav>${isPlus() ? 'You\u2019re on Plus' : 'Get Furplay Plus'}</button></nav>
+        <button data-plusnav data-track="see_plus">${isPlus() ? 'You\u2019re on Plus' : 'Get Furplay Plus'}</button></nav>
       <div class="qr"><img src="qr-app-store.png" alt="QR code for Furplay on the App Store">${kept('Get alerts for new matches with the iPhone app.')}</div>
       <div class="who row">${who}</div>
     </aside>
@@ -457,6 +470,7 @@ async function renderView() {
   const el = $('#view');
   if (!el) return;
   const fn = VIEWS[S.view];
+  if (SCREEN[S.view] && !(S.view === 'inbox' && S.chat) && U.lastView !== S.view) { U.lastView = S.view; U.screen(SCREEN[S.view]); }
   try { await fn(el); } catch (x) { el.innerHTML = `<h1>Something went wrong</h1><p class="sub">${esc(friendly(x))}</p><button class="b" id="retry">Try again</button>`; $('#retry').onclick = () => renderView(); }
   wirePlans(el);
 }
@@ -566,6 +580,8 @@ const picked = (el, name) => $$(`.choices[data-group="${name}"] .choice[aria-pre
 function petDialog(pet, species = 'dog') {
   const p = pet || { species, name: '', breed: '', age: 1, sex: 'Girl', size: 'Medium', energy: 'Playful', play_styles: [], bio: '', human: S.pups[0]?.human || '', neighborhood: S.me?.neighborhood || '', city: S.me?.city || '', vaccinated: false, good_with: [], human_interests: S.pups[0]?.human_interests || [], availability: S.pups[0]?.availability || [], looking_for: ['Playdates'], personality: [], good_to_know: [], more_photos: [], fixed: null, indoor: 'Indoor only' };
   const cat = (p.species || species) === 'cat';
+  U.screen(pet ? 'Edit pup' : 'Create pup');
+  U.step('pet_profile', pet ? 'edit_shown' : 'create_shown');
   let photo = p.photo_url || '', humanPhoto = p.human_photo_url || '', more = [...(p.more_photos || [])];
   openDialog(`${head(pet ? `Edit ${esc(p.name)}` : cat ? 'Add a <em>cat</em>' : 'Add a <em>pup</em>')}<div class="dbody"><form class="form" id="pf">
     <div class="row"><div class="photos" id="mainph"></div><div class="grow"><label class="b small ghost" style="cursor:pointer">Choose a photo<input type="file" accept="image/*" id="phin" hidden></label>
@@ -596,7 +612,7 @@ function petDialog(pet, species = 'dog') {
     <div class="field"><label>More photos (up to 5)</label><div class="photos" id="moreph"></div>
       <label class="b small ghost" style="cursor:pointer;margin-top:8px">Add photos<input type="file" accept="image/*" id="morein" multiple hidden></label></div>
     <p class="err" id="perr"></p></form></div>
-    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="psave">${pet ? 'Save' : cat ? 'Add cat' : 'Add pup'}</button></div>`, (d) => {
+    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="psave" data-track="${pet ? 'save_pup' : 'create_pup'}">${pet ? 'Save' : cat ? 'Add cat' : 'Add pup'}</button></div>`, (d) => {
     wireChips(d);
     $('.choices[data-group="energy"]', d)?.setAttribute('data-single', '1');
     const drawPhotos = () => {
@@ -605,7 +621,7 @@ function petDialog(pet, species = 'dog') {
       $$('[data-rm]', d).forEach((b) => (b.onclick = () => { more.splice(Number(b.dataset.rm), 1); drawPhotos(); }));
     };
     drawPhotos();
-    $('#phin', d).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { toast('Uploading\u2026'); photo = await uploadPhoto(f); drawPhotos(); } catch (x) { toast(friendly(x)); } };
+    $('#phin', d).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { toast('Uploading\u2026'); photo = await uploadPhoto(f); U.step('pet_profile', 'photo_picked'); drawPhotos(); } catch (x) { toast(friendly(x)); } };
     $('#morein', d).onchange = async (e) => {
       for (const f of [...e.target.files].slice(0, 5 - more.length)) { try { more.push(await uploadPhoto(f)); } catch (x) { toast(friendly(x)); } }
       drawPhotos();
@@ -630,6 +646,7 @@ function petDialog(pet, species = 'dog') {
       const city = $('#pcity', d).value.trim();
       if (cat) Object.assign(row, { indoor: $('#pin', d).value });
       const btn = $('#psave', d); btn.disabled = true;
+      const firstPet = !S.pups.length;
       try {
         if (pet) {
           const { error } = await sb.from('furplay_dogs').update({ ...row, city }).eq('id', pet.id);
@@ -640,6 +657,8 @@ function petDialog(pet, species = 'dog') {
           if (error) throw error;
           if (S.pups.length) await rpc('furplay_switch_pup', { pick: data.id });
         }
+        U.step('pet_profile', pet ? 'saved' : 'created', { species: cat ? 'cat' : 'dog' });
+        if (!pet && firstPet) firstValue('first_pet_profile');
         dlg.close();
         toast(pet ? 'Saved.' : `${name} is in. Welcome!`);
         await loadMe(); if (S.me) await loadSocial();
@@ -651,6 +670,8 @@ function petDialog(pet, species = 'dog') {
 
 /* ---------- First time here ---------- */
 function renderWelcome() {
+  U.lastView = null; U.screen('Welcome');
+  U.step('onboarding', 'shown');
   root.innerHTML = `<div class="signin" style="max-width:560px"><a class="brand" href="/"><img src="/icon.png" alt=""><span class="wordmark">fur<em>play</em></span></a>
     <div class="card"><h2 style="text-align:center">Welcome to <em>Furplay</em></h2><p class="meta" style="text-align:center">${kept('Who are you here for?')}</p>
     <div class="list">
@@ -658,7 +679,7 @@ function renderWelcome() {
       <div class="item click" data-start="cat"><span class="av">\uD83D\uDC31</span><div class="grow"><div class="t">My cat</div><div class="meta">${kept('Find sitters and cat lovers in your circle.')}</div></div></div>
       <div class="item click" data-start="lover"><span class="av">\uD83E\uDD0D</span><div class="grow"><div class="t">No pet yet? Be a dog lover</div><div class="meta">${kept('Make a dog lover profile and borrow a pup for a walk.')}</div></div></div>
     </div></div><p class="meta" style="text-align:center"><button class="linkish" id="out">Sign out</button></p></div>`;
-  $$('[data-start]', root).forEach((b) => (b.onclick = () => (b.dataset.start === 'lover' ? loverDialog() : petDialog(null, b.dataset.start))));
+  $$('[data-start]', root).forEach((b) => (b.onclick = () => { U.step('onboarding', `picked_${b.dataset.start}`); return b.dataset.start === 'lover' ? loverDialog() : petDialog(null, b.dataset.start); }));
   $('#out').onclick = () => sb.auth.signOut();
 }
 
@@ -741,17 +762,17 @@ VIEWS.discover = async (el) => {
   const d = list[0];
   const left = likesLeft();
   el.innerHTML = `<div class="toolbar"><h1 class="grow" style="margin:0">Pups <em>nearby</em></h1>
-      <button class="b small ghost" id="filt">Filters</button><button class="b small ghost" id="where">${esc(S.me.city || 'Location')}</button></div>
+      <button class="b small ghost" id="filt" data-track="filters">Filters</button><button class="b small ghost" id="where">${esc(S.me.city || 'Location')}</button></div>
     ${S.deckWidened ? `<p class="meta">${kept(`Not many pups within ${maxMiles()} miles yet, so we\u2019re showing pups a little farther out.`)}</p>` : ''}
     <div class="deckwrap"><div>${d ? pupCard(d) : `<div class="card"><h2>That\u2019s everyone <em>for now</em></h2><p class="meta">${kept('New pups join every day. Widen your distance in Filters, or take a second look at pups you passed.')}</p>
         <div class="actions"><button class="b small ghost" id="second">Second look</button><button class="b small ghost" id="filt2">Filters</button></div></div>`}
-      ${d ? `<div class="swipe"><button class="round small" id="undo" title="Undo your last pass" ${S.lastPass ? '' : 'disabled'}>\u21BA</button>
-        <button class="round" id="pass" title="Pass">\u2715</button><button class="round like" id="like" title="Like">\u2665</button>
-        <button class="round small" id="note" title="Like with a note">\u270E</button></div>
+      ${d ? `<div class="swipe"><button class="round small" id="undo" data-track="undo_skip" title="Undo your last pass" ${S.lastPass ? '' : 'disabled'}>\u21BA</button>
+        <button class="round" id="pass" data-track="pass" title="Pass">\u2715</button><button class="round like" id="like" data-track="like" title="Like">\u2665</button>
+        <button class="round small" id="note" data-track="like_with_note" title="Like with a note">\u270E</button></div>
         <p class="meta" style="text-align:center">${left === Infinity ? 'Unlimited likes with Plus.' : kept(`${left} of ${FREE_LIKES} likes left today.`)}</p>` : ''}</div>
       <div><div id="likedme"></div>
         <div class="card"><h3>Ask to play by code</h3><p class="meta" style="margin:0 0 10px">${kept('Met a pup at the park? Type the code from their Furplay profile and their human gets your request first.')}</p>
-          <button class="b small ghost" id="bycode">Type a code</button></div>
+          <button class="b small ghost" id="bycode" data-track="ask_to_play">Type a code</button></div>
         ${isPlus() ? '' : lockCard('Travel mode', 'Meet pups in another city before your trip.', 'Travel mode is part of Plus. Meet pups in another city before your trip.')}
         ${appCard('explore')}</div></div>`;
   wirePhotos(el);
@@ -793,7 +814,7 @@ async function drawLikedMe() {
   }
 }
 async function swipe(d, like, note = null) {
-  if (like && likesLeft() <= 0) { plansDialog(`You\u2019ve used your ${FREE_LIKES} free likes today. They refill tomorrow.`); return; }
+  if (like && likesLeft() <= 0) { U.step('paywall', 'limit_hit', { feature: 'likes' }); plansDialog(`You\u2019ve used your ${FREE_LIKES} free likes today. They refill tomorrow.`); return; }
   const btns = $$('.swipe button'); btns.forEach((b) => (b.disabled = true));
   try {
     const params = { target_dog: d.id, did_like: like };
@@ -803,11 +824,12 @@ async function swipe(d, like, note = null) {
     if (S.likedMe) S.likedMe = S.likedMe.filter((x) => x.id !== d.id);
     if (like) countLike(); else S.lastPass = d;
     if (match) {
+      U.log('match'); firstValue('first_match');
       S.dogs.set(lc(d.id), d);
       await loadSocial();
       openDialog(`${head('It\u2019s a <em>match</em>')}<div class="dbody" style="text-align:center"><div class="row" style="justify-content:center">${avatar(S.me.photo_url, S.me.name, 'lg')}${avatar(d.photo_url, d.name, 'lg')}</div>
         <p>${kept(`${S.me.name} and ${d.name} like each other. Say hi to ${d.human || 'their human'} and plan a playdate.`)}</p></div>
-        <div class="dfoot"><button class="b ghost" data-close>Keep looking</button><button class="b" id="say">Say hi</button></div>`, (dd) => {
+        <div class="dfoot"><button class="b ghost" data-close>Keep looking</button><button class="b" id="say" data-track="say_hi">Say hi</button></div>`, (dd) => {
         $('#say', dd).onclick = () => { dlg.close(); S.chat = match; go('inbox'); };
       });
     }
@@ -864,6 +886,8 @@ function filterDialog() {
 }
 // Play requests by code (PlayRequests.swift). The app scans a QR code; here you type it.
 function byCodeDialog(prefill = '') {
+  U.screen('Play with');
+  U.step('play_request', 'code_opened');
   openDialog(`${head('Ask to <em>play</em>')}<div class="dbody"><div class="form"><div class="field"><label for="pc">Their Furplay code</label>
     <input id="pc" class="codebox" maxlength="12" value="${esc(prefill)}" autocomplete="off"></div><div id="pcout"></div><p class="err" id="pcerr"></p></div></div>
     <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="pcfind">Find pup</button></div>`, (d) => {
@@ -884,6 +908,7 @@ function byCodeDialog(prefill = '') {
           already: `You\u2019re already matched with ${p.name}.`, self: 'That\u2019s your own pup\u2019s code.', slow_down: 'That\u2019s a lot of requests today. Try again tomorrow.',
           no_profile: 'Finish your pup\u2019s profile first, then try again.' };
         if (r == null) return;
+        if (r === 'ok' || r === 'matched') { U.step('play_request', r === 'ok' ? 'sent' : 'matched', { via: 'code' }); firstValue('first_play_request'); }
         dlg.close(); toast(copy[r] || 'That code didn\u2019t work. Ask them to show it again.');
         if (r === 'matched') { await loadSocial(); renderShell(); }
       };
@@ -916,7 +941,7 @@ VIEWS.inbox = async (el) => {
     toast(r === 'matched' ? `You and ${who} matched. Say hi below!` : r === 'waiting' ? `Nice. You\u2019ll match with ${who} once their human says yes too.` : 'Okay, we let that one go quietly.');
     await loadSocial(); renderShell();
   })));
-  $$('[data-chat]', el).forEach((b) => (b.onclick = () => { S.chat = b.dataset.chat; renderView(); }));
+  $$('[data-chat]', el).forEach((b) => (b.onclick = () => { S.chat = b.dataset.chat; U.lastView = null; U.screen('Chat'); renderView(); }));
   $('#todisc') && ($('#todisc').onclick = () => go('discover'));
   if (S.chat) drawChat();
 };
@@ -927,9 +952,9 @@ function drawChat() {
   const upcoming = S.playdates.filter((p) => p.match_id === m.id && !isPast(p.starts_at));
   pane.innerHTML = `<div class="chathead"><button class="b small ghost" id="back" title="All chats">\u2190</button>${avatar(d.photo_url, d.name, 'sm')}
     <div class="grow" style="min-width:0"><div class="t ell">${esc(d.name)}</div><div class="meta ell">${esc(d.human || '')}${upcoming[0] ? ` \u00b7 playdate ${esc(fmtWhen(upcoming[0].starts_at))}` : ''}</div></div>
-    ${S.mode === 'dog' ? '<button class="b small" id="plan">Plan<span class="desk-only"> a playdate</span></button>' : ''}<button class="b small ghost" id="more">\u2026</button></div>
+    ${S.mode === 'dog' ? '<button class="b small" id="plan" data-track="plan_playdate">Plan<span class="desk-only"> a playdate</span></button>' : ''}<button class="b small ghost" id="more">\u2026</button></div>
     <div class="msgs" id="msgs"></div>
-    <form class="compose" id="cf"><textarea id="say" rows="1" maxlength="2000" placeholder="${esc(S.editing ? 'Edit your message' : `Message ${d.human || 'them'}`)}"></textarea><button class="b" id="send">${S.editing ? 'Save' : 'Send'}</button></form>`;
+    <form class="compose" id="cf"><textarea id="say" rows="1" maxlength="2000" placeholder="${esc(S.editing ? 'Edit your message' : `Message ${d.human || 'them'}`)}"></textarea><button class="b" id="send" data-track="${S.editing ? 'save_message_edit' : 'send_message'}">${S.editing ? 'Save' : 'Send'}</button></form>`;
   drawMessages();
   markRead(m.id);
   $('#back').onclick = () => { S.chat = null; renderView(); };
@@ -1024,7 +1049,7 @@ function reportDialog(d, m) {
     <div class="field"><label for="rd">More details (optional)</label><textarea id="rd" maxlength="1000"></textarea></div>
     <label class="check"><input type="checkbox" id="rb" checked> Also block ${esc(d.name)}</label>
     <p class="meta">${kept(`Only our team sees this. ${d.human || 'Their human'} won\u2019t know who reported. We review every report.`)}</p><p class="err" id="rerr"></p></div></div>
-    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="rs">Send report</button></div>`, (dd) => {
+    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="rs" data-track="send_report">Send report</button></div>`, (dd) => {
     wireChips(dd); $('.choices', dd).dataset.single = '1';
     $('#rs', dd).onclick = () => busy($('#rs', dd), async () => {
       const reason = picked(dd, 'why')[0];
@@ -1039,6 +1064,7 @@ function reportDialog(d, m) {
 
 /* ---------- Playdates (PlaydatesView.swift, Rapport.swift, CalendarPlans.swift) ---------- */
 function playdateDialog(m, pd = null) {
+  U.screen(pd ? 'Move playdate' : 'Schedule playdate');
   const d = otherOf(m);
   const homeOk = S.playdates.some((p) => p.match_id === m.id && isPast(p.starts_at));
   const start = pd ? pd.starts_at : (() => { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(10, 0, 0, 0); return t.toISOString(); })();
@@ -1048,7 +1074,7 @@ function playdateDialog(m, pd = null) {
     ${homeOk ? `<label class="check"><input type="checkbox" id="pdh"> At ${esc(S.me.name)}\u2019s place</label>` : `<p class="meta" style="margin:0">${kept('My place unlocks after your first playdate together. Meeting somewhere neutral first is easier on both pups, and safer for you.')}</p>`}
     <div class="field"><label for="pdn">Note (optional)</label><textarea id="pdn" maxlength="1000" placeholder="Bring a ball!">${esc(pd?.note || '')}</textarea></div>
     <p class="meta" style="margin:0">${kept(pd ? `We\u2019ll let ${d.name} know what changed, with a note in your chat.` : 'Your address is never on your profile. Share it privately in the chat when you\u2019re ready.')}</p><p class="err" id="pderr"></p></div></div>
-    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="pdgo">${pd ? 'Save changes' : 'Send invite'}</button></div>`, (dd) => {
+    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="pdgo" data-track="${pd ? 'move_playdate' : 'send_playdate_invite'}">${pd ? 'Save changes' : 'Send invite'}</button></div>`, (dd) => {
     $('#pdh', dd) && ($('#pdh', dd).onchange = (e) => { $('#pdp', dd).value = e.target.checked ? `${S.me.name}\u2019s place` : ''; });
     $('#pdgo', dd).onclick = () => busy($('#pdgo', dd), async () => {
       const when = $('#pdw', dd).value, place = $('#pdp', dd).value.trim(), note = $('#pdn', dd).value.trim();
@@ -1069,6 +1095,7 @@ function playdateDialog(m, pd = null) {
         if (error) throw error;
         await sendMessage(m.id, `Playdate invite: ${whenText} at ${place}.${note ? ` ${note}` : ''}`);
       }
+      U.step('play_request', pd ? 'playdate_moved' : 'playdate_planned');
       dlg.close(); toast(pd ? 'Updated, and we let them know.' : 'Invite sent.'); await loadSocial(); renderShell();
     });
   });
@@ -1127,7 +1154,7 @@ VIEWS.playdates = async (el) => {
     <div class="grow"><div class="t">With ${esc(d?.name || 'a pup')}</div><div class="meta">${kept(p.place)}${p.note ? ` \u00b7 ${esc(p.note)}` : ''}</div></div>
     ${isUp ? `${alertsReady ? `<button class="b small ghost" data-move="${esc(p.id)}">Change</button>` : ''}<button class="b small ghost" data-cancel="${esc(p.id)}">Cancel</button>`
       : reviewed.includes(p.id) ? '<span class="tag ok">Thanks</span>' : `<button class="b small" data-review="${esc(p.id)}">How did it go?</button>`}</div>`; };
-  el.innerHTML = `<div class="toolbar"><h1 class="grow" style="margin:0">Playdates</h1><button class="b small" id="newpd">Plan a playdate</button><button class="b small ghost" id="host">Host a group</button></div>
+  el.innerHTML = `<div class="toolbar"><h1 class="grow" style="margin:0">Playdates</h1><button class="b small" id="newpd" data-track="plan_playdate">Plan a playdate</button><button class="b small ghost" id="host" data-track="host_group_playdate">Host a group</button></div>
     <div class="eyebrow">Coming up</div><div class="card list">${up.map((p) => pdRow(p, true)).join('') || `<div class="empty">${kept('Match with a pup first, then plan a playdate here.')}</div>`}</div>
     ${glist.length ? `<div class="eyebrow">Group playdates</div><div class="card list">${glist.map((g) => {
       const mineHost = lc(g.host) === myId(); const me = g.guests.find((x) => lc(x.guest) === myId());
@@ -1170,7 +1197,7 @@ function hostGroupDialog() {
     <div class="field"><label for="gw">When</label><input id="gw" type="datetime-local" value="${localInput(t.toISOString())}"></div>
     <div class="field"><label for="gp">Where</label><input id="gp" maxlength="120" placeholder="The big field by the lake"></div>
     <div class="field"><label for="gn">Note (optional)</label><textarea id="gn" maxlength="300"></textarea></div><p class="err" id="gerr"></p></div></div>
-    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="gs">Send invites</button></div>`, (dd) => {
+    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="gs" data-track="send_group_invites">Send invites</button></div>`, (dd) => {
     wireChips(dd);
     $('#gs', dd).onclick = () => busy($('#gs', dd), async () => {
       const names = picked(dd, 'gg'); const guests = rows.filter((r) => names.includes(r.d.name)).map((r) => r.d.id);
@@ -1219,14 +1246,14 @@ VIEWS.care = async (el) => {
       <div class="card"><h3>${esc(S.me.name)}\u2019s care card</h3><p class="meta" style="margin:0 0 10px">${kept(`Food, meds, vet, and house rules in one place. Only you see it, and you choose who gets it.`)}</p><button class="b small ghost" id="cc">Open care card</button></div>
       <div class="card"><h3>Lend ${esc(S.me.name)}</h3><p class="meta" style="margin:0 0 10px">${kept('Let trusted dog lovers nearby borrow your pet for a walk or a visit. You meet first, every time.')}</p><button class="b small ghost" id="lend">Lending settings</button></div></div>
     ${lent.length ? `<div class="eyebrow">Borrow requests</div><div class="card list">${lent.map((b) => borrowRow(b)).join('')}</div>` : ''}
-    <div class="toolbar" style="margin-top:22px"><div class="eyebrow grow" style="margin:0">Pack sitting</div><button class="b small ghost" id="asksit">Ask for a sitter</button></div>
+    <div class="toolbar" style="margin-top:22px"><div class="eyebrow grow" style="margin:0">Pack sitting</div><button class="b small ghost" id="asksit" data-track="ask_for_sit">Ask for a sitter</button></div>
     <div class="card list">${openSits.map((s) => { const iSit = lc(s.sitter) === myId(); return `<div class="item"><div class="when">${esc(fmtDay(s.starts_at))}<br><span class="meta">to ${esc(fmtDay(s.ends_at))}</span></div>
       <div class="grow"><div class="t">${esc(sitLabel(s))}</div><div class="meta">${s.kind === 'trade' ? 'Trade days' : 'Pup sitting'}${s.care_notes && iSit ? ` \u00b7 ${esc(s.care_notes.slice(0, 120))}` : ''}</div>${s.checkin_note ? `<div class="meta">Check-in: ${esc(s.checkin_note)}</div>` : ''}</div>
       ${s.status === 'asked' && iSit ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="no">Can\u2019t this time</button><button class="b small" data-sit="${esc(s.id)}" data-a="yes">Yes, happy to</button>` : ''}
       ${s.status === 'accepted' && iSit ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="checkin">Send a check-in</button>` : ''}
       ${s.status === 'accepted' && !iSit && isPast(s.starts_at) ? `<button class="b small" data-sit="${esc(s.id)}" data-a="thanks">Say thanks</button>` : ''}
       ${(s.status === 'accepted' || (s.status === 'asked' && !iSit)) && !isPast(s.ends_at) ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="cancel">Cancel</button>` : ''}</div>`; }).join('') || `<div class="empty">${kept('Ask a pup in your pack to watch yours, or trade days. It\u2019s free.')}</div>`}</div>
-    ${away == null ? '' : `<div class="toolbar" style="margin-top:22px"><div class="eyebrow grow" style="margin:0">Away soon</div><button class="b small ghost" id="awaynew">I\u2019ll be away</button></div>
+    ${away == null ? '' : `<div class="toolbar" style="margin-top:22px"><div class="eyebrow grow" style="margin:0">Away soon</div><button class="b small ghost" id="awaynew" data-track="away_soon">I\u2019ll be away</button></div>
       <div class="card list">${(away || []).map((r) => `<div class="item"><div class="when">${esc(fmtDay(r.leaves_at))}<br><span class="meta">to ${esc(fmtDay(r.back_at))}</span></div>
         <div class="grow"><div class="t">${esc((r.kinds || []).join(', '))}</div><div class="meta">${r.status === 'open' ? `On \u00b7 ${plural(r.reach || 0, 'person', 'people')} can see it \u00b7 ${plural(r.offers || 0, 'offer')}` : r.status === 'accepted' ? 'All set' : esc(r.status)}</div></div>
         <button class="b small ghost" data-away="${esc(r.id)}">Open</button></div>`).join('') || `<div class="empty">${kept('Going somewhere? Ask your pack for drop-ins, walks, or a stay. Only your people see it.')}</div>`}</div>
@@ -1586,10 +1613,10 @@ VIEWS.pack = async (el) => {
   el.innerHTML = `<h1>Your <em>pack</em></h1><p class="sub">${kept(`Pups ${S.me.name} loves. Your pack can watch each other\u2019s pups, and you can introduce pack friends to each other.`)}</p>
     <div class="card list">${friends.map((d) => `<div class="item">${avatar(d.photo_url, d.name)}<div class="grow"><div class="t">${esc(d.name)}</div><div class="meta">${esc([d.breed, d.human].filter(Boolean).join(' \u00b7 '))}</div></div>
       <button class="b small ghost" data-rmpack="${esc(d.id)}">Remove</button></div>`).join('') || `<div class="empty">${kept('Add pups you\u2019ve matched with. When two pups give each other a heart after a playdate, they join each other\u2019s pack.')}</div>`}</div>
-    <div class="actions">${others.length ? '<button class="b small" id="addpack">Add to pack</button>' : ''}${friends.length >= 2 ? '<button class="b small ghost" id="intro">Introduce two friends</button>' : ''}</div>
+    <div class="actions">${others.length ? '<button class="b small" id="addpack" data-track="add_to_pack">Add to pack</button>' : ''}${friends.length >= 2 ? '<button class="b small ghost" id="intro" data-track="introduce">Introduce two friends</button>' : ''}</div>
     <div class="eyebrow">Invite friends</div><div class="card"><h3>Bring your dog friends</h3>
       <p class="meta" style="margin:0 0 10px">${kept('Share your code. When a friend joins with it in their first 14 days, they land at the top of your inbox, ready to match.')}</p>
-      ${code ? `<div class="row"><input class="plain codebox" readonly value="${esc(code)}" style="max-width:220px"><button class="b small" id="cpy">Copy</button></div>` : `<p class="meta">${kept('Your invite code shows up here once it\u2019s ready in the app.')}</p>`}
+      ${code ? `<div class="row"><input class="plain codebox" readonly value="${esc(code)}" style="max-width:220px"><button class="b small" id="cpy" data-track="copy_invite_code">Copy</button></div>` : `<p class="meta">${kept('Your invite code shows up here once it\u2019s ready in the app.')}</p>`}
       ${invites.filter((i) => i.invitee).length ? `<div class="list" style="margin-top:10px">${invites.filter((i) => i.invitee).map((i) => `<div class="item">${avatar(i.photo_url, i.name, 'sm')}<div class="grow"><div class="t">${esc(i.name)}</div><div class="meta">Joined ${esc(fmtDay(i.joined_at))}${i.played ? ' \u00b7 played together' : ''}</div></div></div>`).join('')}</div>` : ''}</div>
     ${appCard('widgets')}`;
   $$('[data-rmpack]', el).forEach((b) => (b.onclick = () => busy(b, async () => { const { error } = await sb.from('furplay_pack').delete().eq('dog', S.me.id).eq('friend', b.dataset.rmpack); if (error) throw error; renderView(); })));
@@ -1600,7 +1627,7 @@ VIEWS.pack = async (el) => {
   $('#intro') && ($('#intro').onclick = () => openDialog(`${head('Introduce two <em>friends</em>')}<div class="dbody"><div class="form">
       <div class="field"><label>Pick two</label>${chips('ip', friends.map((d) => d.name), [], 2)}</div>
       <div class="field"><label for="iw">Why they\u2019d get along (optional)</label><input id="iw" maxlength="200" placeholder="Like they both live for fetch"></div><p class="err" id="ierr"></p></div></div>
-      <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="igo">Introduce</button></div>`, (d) => {
+      <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="igo" data-track="send_introduction">Introduce</button></div>`, (d) => {
     wireChips(d);
     $('#igo', d).onclick = () => busy($('#igo', d), async () => {
       const two = friends.filter((f) => picked(d, 'ip').includes(f.name));
@@ -1698,30 +1725,36 @@ VIEWS.profile = async (el) => {
   if (S.mode === 'lover') {
     el.innerHTML = `<h1>Profile</h1><div class="card"><div class="row">${avatar(S.lover.photo_url, S.lover.name, 'lg')}<div class="grow"><h2>${esc(S.lover.name)}</h2><div class="meta">${esc([S.lover.neighborhood, S.lover.city].filter(Boolean).join(', '))}</div></div></div>
       <div class="actions"><button class="b small" id="edl">Edit profile</button><button class="b small ghost" id="addp">Add my own pet</button></div></div>
+      <div class="card"><h3>Privacy</h3><label class="check"><input type="checkbox" id="usage-share" ${U.sharing ? 'checked' : ''}> Share anonymous usage</label>
+        <p class="meta" style="margin:6px 0 0">${kept('Which screens and buttons get used, so we know what to make better. Never your messages, names, or email.')}</p></div>
       <div class="actions"><button class="b ghost" id="out">Sign out</button></div>`;
+    $('#usage-share').onchange = (e) => U.setSharing(e.target.checked);
     $('#edl').onclick = loverDialog; $('#addp').onclick = () => petDialog(null, 'dog'); $('#out').onclick = () => sb.auth.signOut();
     return;
   }
   const me = S.me;
   const verified = me.photo_verified && me.vaccine_record_path && me.quiz_done;
   el.innerHTML = `<h1>Profile</h1>
-    <div class="deckwrap"><div>${pupCard(me, { noScore: true })}<div class="actions"><button class="b" id="edit">Edit ${esc(me.name)}</button><button class="b ghost" id="cc2">Care card</button></div></div>
+    <div class="deckwrap"><div>${pupCard(me, { noScore: true })}<div class="actions"><button class="b" id="edit" data-track="edit_pup">Edit ${esc(me.name)}</button><button class="b ghost" id="cc2">Care card</button></div></div>
     <div>
       <div class="card"><h3>${S.pups.length > 1 ? 'Your pets' : 'Have another dog or a cat?'}</h3>
         <div class="list">${S.pups.map((p) => `<div class="item">${avatar(p.photo_url, p.name, 'sm')}<div class="grow"><div class="t">${esc(p.name)}</div><div class="meta">${isCat(p) ? 'Cat' : 'Dog'}${lc(p.id) === myId() ? ' \u00b7 showing now' : ''}</div></div>
           ${lc(p.id) === myId() ? '' : `<button class="b small ghost" data-sw="${esc(p.id)}">Switch</button>`}${S.pups.length > 1 ? `<button class="b small ghost" data-rmp="${esc(p.id)}">Remove</button>` : ''}</div>`).join('')}</div>
-        ${S.pups.length < 4 ? '<div class="actions"><button class="b small ghost" id="adddog">Add a dog</button><button class="b small ghost" id="addcat">Add a cat</button></div>' : `<p class="meta">${kept('You can add up to 4 pups.')}</p>`}</div>
+        ${S.pups.length < 4 ? '<div class="actions"><button class="b small ghost" id="adddog" data-track="add_pup">Add a dog</button><button class="b small ghost" id="addcat" data-track="add_cat">Add a cat</button></div>' : `<p class="meta">${kept('You can add up to 4 pups.')}</p>`}</div>
       <div class="card"><h3>${isPlus() ? 'Furplay Plus' : 'Get Furplay Plus'}${isPlus() ? '<span class="badge">ON</span>' : ''}</h3>
         <p class="meta" style="margin:0 0 10px">${isPlus() ? kept(S.grant ? 'You have Plus, on us. Enjoy!' : `Thank you for being on Plus${S.plusUntil ? `, renewing ${fmtDay(S.plusUntil)}` : ''}.`) : kept('Who likes you, unlimited likes, group playdates, travel mode, and deeper filters.')}</p>
-        <button class="b small ${isPlus() ? 'ghost' : ''}" id="pl">${isPlus() ? 'See what\u2019s included' : 'See Plus'}</button></div>
+        <button class="b small ${isPlus() ? 'ghost' : ''}" id="pl" data-track="see_plus">${isPlus() ? 'See what\u2019s included' : 'See Plus'}</button></div>
       <div class="card"><h3>Location</h3><p class="meta" style="margin:0 0 10px">${esc([me.neighborhood, me.city].filter(Boolean).join(', ') || 'Not set yet')}</p><button class="b small ghost" id="loc2">Update location</button></div>
       ${verified ? '<div class="card"><h3>Verified</h3><p class="meta" style="margin:0">Photo, vaccines, and the play quiz are all checked.</p></div>' : appCard('verify')}
       <div class="card"><h3>Account</h3><p class="meta" style="margin:0 0 10px">${esc(S.session.user.email || '')}</p>
         <div class="actions"><button class="b small ghost" id="pw">Set a new password</button><button class="b small ghost" id="out">Sign out</button></div>
         <p class="meta">${kept('To delete your account, open Furplay on your iPhone and go to Profile, then Delete account.')}</p></div>
+      <div class="card"><h3>Privacy</h3><label class="check"><input type="checkbox" id="usage-share" ${U.sharing ? 'checked' : ''}> Share anonymous usage</label>
+        <p class="meta" style="margin:6px 0 0">${kept('Which screens and buttons get used, so we know what to make better. Never your messages, names, or email.')}</p></div>
       <p class="foot"><a href="/privacy/">Privacy</a> \u00b7 <a href="/terms/">Terms</a> \u00b7 <a href="mailto:hello@furplay.app">hello@furplay.app</a></p>
     </div></div>`;
   wirePhotos(el);
+  $('#usage-share').onchange = (e) => U.setSharing(e.target.checked);
   $('#edit').onclick = () => petDialog(me);
   $('#cc2').onclick = () => careCardDialog(me);
   $('#pl').onclick = () => plansDialog();
