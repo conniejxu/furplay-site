@@ -231,7 +231,7 @@ function plansDialog(reason = '') {
       ${rows.map(([a, f, p]) => `<tr><td>${esc(a)}</td><td class="${f === '\u2013' ? 'no' : ''}">${f}</td><td class="yes">${p}</td></tr>`).join('')}</tbody></table>
   </div>`, null, true);
 }
-const lockCard = (title, blurb, reason) => `<div class="card"><h3>${esc(title)}<span class="badge">PLUS</span></h3>
+const lockCard = (title, blurb, reason) => `<div class="card"><h3>${esc(title)}<span class="badge">Plus</span></h3>
   <p class="meta" style="margin:0 0 10px">${kept(blurb)}</p><button class="b small ghost" data-plans data-reason="${esc(reason || blurb)}">See Plus</button></div>`;
 function wirePlans(el) { $$('[data-plans]', el).forEach((b) => (b.onclick = () => plansDialog(b.dataset.reason || ''))); }
 
@@ -274,7 +274,7 @@ function renderSignIn(mode = 'password', note = '') {
       <p class="meta" style="text-align:center;margin:-4px 0 16px">${kept(mode === 'verify' ? 'We sent a code to your email. Type it here.' : 'Sign in with the same account as the app. New here? We set up your account as you sign in.')}</p>
       ${mode === 'verify' ? '' : `<div class="tabs" role="tablist">
         <button role="tab" aria-selected="${mode === 'password'}" data-mode="password">Password</button>
-        <button role="tab" aria-selected="${mode === 'code'}" data-mode="code">Email me a code</button></div>`}
+        <button role="tab" aria-selected="${mode === 'code'}" data-mode="code">Email a code</button></div>`}
       <form class="form" id="f">
         <div class="field"><label for="em">Email address</label><input id="em" type="email" autocomplete="email" required value="${email}" ${mode === 'verify' ? 'readonly' : ''}></div>
         ${mode === 'password' ? '<div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>' : ''}
@@ -282,9 +282,9 @@ function renderSignIn(mode = 'password', note = '') {
           <p class="hint">${kept('At least 8 characters. Next time you can sign in with it, here or in the app.')}</p></div>` : ''}
         ${mode === 'verify' ? '<div class="field"><label for="code">Code from the email</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" required></div>' : ''}
         <p class="err" id="err">${esc(note)}</p>
-        <button class="b" type="submit">${mode === 'code' ? 'Email me a code' : 'Sign in'}</button>
+        <button class="b" type="submit">${mode === 'code' ? 'Email a code' : 'Sign in'}</button>
       </form>
-      ${mode === 'password' ? `<p class="meta" style="text-align:center;margin:14px 0 0">${kept('No password yet, or forgot it?')} <button class="linkish" data-mode="code">Email me a code</button></p>` : ''}
+      ${mode === 'password' ? `<p class="meta" style="text-align:center;margin:14px 0 0">${kept('No password yet, or forgot it?')} <button class="linkish" data-mode="code">Email a code</button></p>` : ''}
       ${mode === 'verify' ? '<p class="meta" style="text-align:center;margin:14px 0 0"><button class="linkish" data-mode="code">Use a different email</button></p>' : ''}
     </div>
     <p class="meta" style="text-align:center">${kept('You stay signed in on this browser until you sign out.')}</p>
@@ -510,7 +510,7 @@ function locationDialog(after) {
     <div class="field"><label for="lcity">City</label><input id="lcity" value="${esc(S.me?.city || '')}" maxlength="60" placeholder="Brooklyn" required></div>
     <div class="field"><label for="lhood">Neighborhood (optional)</label><input id="lhood" value="${esc(S.me?.neighborhood || '')}" maxlength="60" placeholder="Park Slope"></div>
     <p class="err" id="lerr"></p></form></div>
-    <div class="dfoot"><button class="b ghost" data-close>Not now</button><button class="b" id="lgo">Use my location</button></div>`, (d) => {
+    <div class="dfoot"><button class="b ghost" data-close>Not now</button><button class="b" id="lgo">Use your location</button></div>`, (d) => {
     $('#lgo', d).onclick = async () => {
       const btn = $('#lgo', d);
       const city = $('#lcity', d).value.trim();
@@ -634,7 +634,7 @@ function renderWelcome() {
     <div class="list">
       <div class="item click" data-start="dog"><span class="av">\uD83D\uDC36</span><div class="grow"><div class="t">My dog</div><div class="meta">${kept('Meet pups nearby, chat, and plan playdates.')}</div></div></div>
       <div class="item click" data-start="cat"><span class="av">\uD83D\uDC31</span><div class="grow"><div class="t">My cat</div><div class="meta">${kept('Find sitters and cat lovers in your circle.')}</div></div></div>
-      <div class="item click" data-start="lover"><span class="av">\uD83E\uDD0D</span><div class="grow"><div class="t">I don\u2019t have a pet yet</div><div class="meta">${kept('Make a dog lover profile and borrow a pup for a walk.')}</div></div></div>
+      <div class="item click" data-start="lover"><span class="av">\uD83E\uDD0D</span><div class="grow"><div class="t">No pet yet? Be a dog lover</div><div class="meta">${kept('Make a dog lover profile and borrow a pup for a walk.')}</div></div></div>
     </div></div><p class="meta" style="text-align:center"><button class="linkish" id="out">Sign out</button></p></div>`;
   $$('[data-start]', root).forEach((b) => (b.onclick = () => (b.dataset.start === 'lover' ? loverDialog() : petDialog(null, b.dataset.start))));
   $('#out').onclick = () => sb.auth.signOut();
@@ -710,7 +710,7 @@ function wirePhotos(el) {
 VIEWS.discover = async (el) => {
   if (S.me.lat == null || S.me.lon == null) {
     el.innerHTML = `<h1>Pups <em>nearby</em></h1><p class="sub">${kept('Share your area so we can show pups who live close by. We round it to about half a mile, and no one ever sees your exact location.')}</p>
-      <div class="card"><button class="b" id="loc">Use my location</button></div>`;
+      <div class="card"><button class="b" id="loc">Use your location</button></div>`;
     $('#loc').onclick = () => locationDialog(() => renderView());
     return;
   }
@@ -821,7 +821,7 @@ function filterDialog() {
     <div class="field"><label>Energy</label>${box('energy', ENERGY)}</div>
     <div class="field"><label>Girls or boys</label>${chips('sex', ['Girl', 'Boy'], f.sex || [])}</div>
     <div class="field"><label>Good with</label>${box('good', GOOD_WITH_DOG)}</div>
-    <div class="eyebrow">Plus filters ${plus ? '' : '<span class="badge">PLUS</span>'}</div>
+    <div class="eyebrow">Plus filters ${plus ? '' : '<span class="badge">Plus</span>'}</div>
     <fieldset ${plus ? '' : 'disabled'} style="border:0;padding:0;margin:0;${plus ? '' : 'opacity:.55'}" class="form">
       <div class="field"><label>Age</label>${box('ages', AGE_BANDS.map(([n]) => n))}</div>
       <div class="field"><label>Personality</label>${box('pers', PERSONALITY_DOG)}</div>
@@ -1116,7 +1116,7 @@ VIEWS.playdates = async (el) => {
     ${past.length ? `<div class="eyebrow">Past</div><div class="card list">${past.map((p) => pdRow(p, false)).join('')}</div>` : ''}
     <div class="eyebrow">Your calendar</div><div class="card" id="calcard"><h3>See playdates in Google Calendar</h3>
       <p class="meta" style="margin:0 0 10px">${kept('A private link that keeps your playdates, group meetups, and sits in your calendar. Homes and street addresses are never in it.')}</p>
-      <button class="b small ghost" id="feed">Get my calendar link</button></div>
+      <button class="b small ghost" id="feed">Get your calendar link</button></div>
     ${appCard('gatherist')}`;
   $('#newpd').onclick = () => pickMatch('Who\u2019s the playdate with?', (m) => playdateDialog(m));
   $('#host').onclick = () => (isPlus() ? hostGroupDialog() : plansDialog(`Hosting a group playdate is part of Plus. Invite up to ${GROUP_MAX} of your matches to one meetup.`));
@@ -1200,7 +1200,7 @@ VIEWS.care = async (el) => {
     <div class="toolbar" style="margin-top:22px"><div class="eyebrow grow" style="margin:0">Pack sitting</div><button class="b small ghost" id="asksit">Ask for a sitter</button></div>
     <div class="card list">${openSits.map((s) => { const iSit = lc(s.sitter) === myId(); return `<div class="item"><div class="when">${esc(fmtDay(s.starts_at))}<br><span class="meta">to ${esc(fmtDay(s.ends_at))}</span></div>
       <div class="grow"><div class="t">${esc(sitLabel(s))}</div><div class="meta">${s.kind === 'trade' ? 'Trade days' : 'Watch my pup'}${s.care_notes && iSit ? ` \u00b7 ${esc(s.care_notes.slice(0, 120))}` : ''}</div>${s.checkin_note ? `<div class="meta">Check-in: ${esc(s.checkin_note)}</div>` : ''}</div>
-      ${s.status === 'asked' && iSit ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="no">Can\u2019t this time</button><button class="b small" data-sit="${esc(s.id)}" data-a="yes">I can</button>` : ''}
+      ${s.status === 'asked' && iSit ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="no">Can\u2019t this time</button><button class="b small" data-sit="${esc(s.id)}" data-a="yes">Yes, happy to</button>` : ''}
       ${s.status === 'accepted' && iSit ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="checkin">Send a check-in</button>` : ''}
       ${s.status === 'accepted' && !iSit && isPast(s.starts_at) ? `<button class="b small" data-sit="${esc(s.id)}" data-a="thanks">Say thanks</button>` : ''}
       ${(s.status === 'accepted' || (s.status === 'asked' && !iSit)) && !isPast(s.ends_at) ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="cancel">Cancel</button>` : ''}</div>`; }).join('') || `<div class="empty">${kept('Ask a pup in your pack to watch yours, or trade days. It\u2019s free.')}</div>`}</div>
@@ -1295,7 +1295,7 @@ async function lendDialog() {
     <label class="check"><input type="checkbox" id="lo" ${st.open ? 'checked' : ''}> Open to borrowers</label>
     <p class="meta" style="margin:0">${kept('Dog lovers nearby can ask. Every new person meets you first, with you there, before anything else.')}</p>
     <div class="field"><label>What you\u2019re up for</label>${kinds.map(([k, blurb, label, plus]) => `<label class="check" style="margin:6px 0"><input type="checkbox" data-kind="${esc(k)}" ${(st.allowed || []).includes(k) ? 'checked' : ''} ${plus && !isPlus() ? 'disabled' : ''}>
-      <span><strong>${esc(label || k)}</strong> <span class="meta">${esc(blurb)}</span>${plus ? ' <span class="badge">PLUS</span>' : ''}</span></label>`).join('')}
+      <span><strong>${esc(label || k)}</strong> <span class="meta">${esc(blurb)}</span>${plus ? ' <span class="badge">Plus</span>' : ''}</span></label>`).join('')}
       ${isPlus() || isCat(S.me) ? '' : `<p class="hint">${kept('Sleepovers and holiday stays are part of Plus. Walks and day visits stay free.')} <button type="button" class="linkish" data-plans data-reason="Sleepovers and holiday stays are part of Plus. Walks and day visits stay free.">See Plus</button></p>`}</div>
     <div class="field"><label>When works</label><table class="chart" style="margin:0"><thead><tr><th></th>${DAYS.map((d) => `<th>${d}</th>`).join('')}</tr></thead><tbody>
       ${PARTS.map((p) => `<tr><td>${p}</td>${DAYS.map((d) => `<td><input type="checkbox" data-time="${d} ${p}" ${(st.times || []).includes(`${d} ${p}`) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -1414,7 +1414,7 @@ function loverDialog() {
   }, true));
 }
 VIEWS.borrow = async (el) => {
-  if (!S.lover) { el.innerHTML = `<h1>Borrow a <em>pup</em></h1><div class="card"><p>${kept('Make your dog lover profile to see pets nearby whose humans are open to borrowers.')}</p><button class="b" id="mk">Make my profile</button></div>`; $('#mk').onclick = loverDialog; return; }
+  if (!S.lover) { el.innerHTML = `<h1>Borrow a <em>pup</em></h1><div class="card"><p>${kept('Make your dog lover profile to see pets nearby whose humans are open to borrowers.')}</p><button class="b" id="mk">Make your profile</button></div>`; $('#mk').onclick = loverDialog; return; }
   const [deck, list] = await Promise.all([rpc('furplay_borrow_deck', { max_count: 60 }).catch(() => []), rpc('furplay_borrow_list').catch(() => [])]);
   const mine = (list || []).filter((b) => b.role === 'lover');
   el.innerHTML = `<div class="toolbar"><h1 class="grow" style="margin:0">Borrow a <em>pup</em></h1><button class="b small ghost" id="lprof">My profile</button></div>
@@ -1478,7 +1478,7 @@ async function awayDialog(r = null) {
     <label class="check"><input type="checkbox" id="arf" ${x.return_favor ? 'checked' : ''}> Happy to return the favor</label>
     <div class="field"><label for="an">Note</label><textarea id="an" maxlength="300" placeholder="Two meals a day and an evening walk.">${esc(x.note || '')}</textarea></div>
     <p class="meta" style="margin:0">${kept('Helpers see a short care summary only. Your address, door code, and full care card go only to the helper you say yes to.')}</p><p class="err" id="aerr"></p></div></div>
-    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="asave">${r ? 'Save' : 'Ask my people'}</button></div>`, (d) => {
+    <div class="dfoot"><button class="b ghost" data-close>Cancel</button><button class="b" id="asave">${r ? 'Save' : 'Ask your people'}</button></div>`, (d) => {
     wireChips(d);
     $('#asave', d).onclick = () => busy($('#asave', d), async () => {
       const aud = AUDIENCE.filter(([, l]) => picked(d, 'aa').includes(l)).map(([k]) => k);
