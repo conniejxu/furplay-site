@@ -11,8 +11,30 @@ const GATHERIST_STORE = 'https://apps.apple.com/app/id6843156288';
 const PHOTO_BUCKET = 'furplay-photos';
 const PUBLIC_PHOTOS = `${SUPABASE_URL}/storage/v1/object/public/${PHOTO_BUCKET}/`;
 
+// Option names the server used to store in first person. The server now stores the "you" names
+// (sql/furplay-option-names.sql), but older iPhone builds can still save the old ones, so every
+// database reply is read with the old names swapped for the new (whole JSON string values only).
+const OPTION_RENAMES = [
+  ['Overnight at my place', 'Overnight at home'], ['Treats on me', 'Treats on you'], ['Dinner on me', 'Dinner on you'],
+  ['Playdate at my place', 'Day visit'], ["I'll drop off", 'You drop off'], ['I\u2019ll drop off', 'You drop off'],
+  ['Pick up from me', 'They pick up'], ['I own my home', 'You own your home'],
+  ['Best with pups their size', 'Best with pups their size'], ['Only treats from home', 'Only treats from home'],
+];
+async function renamingFetch(input, init) {
+  const res = await fetch(input, init);
+  const url = typeof input === 'string' ? input : input.url;
+  if (!url.includes('/rest/v1/') || !(res.headers.get('content-type') || '').includes('json')) return res;
+  let text = await res.text();
+  for (const [from, to] of OPTION_RENAMES) text = text.split(JSON.stringify(from)).join(JSON.stringify(to));
+  const headers = new Headers(res.headers);
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  return new Response(text, { status: res.status, statusText: res.statusText, headers });
+}
+
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'furplay.web.session' },
+  global: { fetch: renamingFetch },
 });
 
 const DOG_COLS = 'id,owner,name,breed,age,sex,size,energy,play_styles,bio,human,neighborhood,city,vaccinated,verified,tint,photo_url,created_at,updated_at,good_with,temperament,human_interests,availability,looking_for,quiz_done,vaccine_record_path,photo_verified,playdates_confirmed,photo_verification_path,lat,lon,fixed,personality,good_to_know,human_photo_url,hidden,hearts,heart_pups,heart_reasons,more_photos,plus_until,on_leaderboard,free_until,instagram,weight_lb,species,indoor';
@@ -115,7 +137,7 @@ const GOOD_TO_KNOW = {
   'Leash-reactive': 'A fenced off-leash spot or an intro through a gate works best.',
   'Chatty': 'Barks when excited. It\u2019s mostly hello.',
   'Still learning manners': 'Short, patient meetups help them learn fast.',
-  'Best with pups my size': 'Happiest with pups about their size. Bigger pups, go gently.',
+  'Best with pups their size': 'Happiest with pups about their size. Bigger pups, go gently.',
   'Not into rough play': 'Gentle, polite play only. Calm pups are a great fit.',
 };
 const PERSONALITY_DOG = ['Kissing bandit', 'Serious sniffer', 'Professional napper', 'Social butterfly', 'Ball obsessed', 'Snack inspector', 'Velcro pup', 'Squirrel patrol', 'Water baby', 'Sock thief', 'Couch potato', 'Zoomies on demand', 'Drama queen', 'Gentle giant', 'Tiny but mighty', 'Lap dog at heart', 'Fashionista', 'Mud lover'];
@@ -1199,7 +1221,7 @@ VIEWS.care = async (el) => {
     ${lent.length ? `<div class="eyebrow">Borrow requests</div><div class="card list">${lent.map((b) => borrowRow(b)).join('')}</div>` : ''}
     <div class="toolbar" style="margin-top:22px"><div class="eyebrow grow" style="margin:0">Pack sitting</div><button class="b small ghost" id="asksit">Ask for a sitter</button></div>
     <div class="card list">${openSits.map((s) => { const iSit = lc(s.sitter) === myId(); return `<div class="item"><div class="when">${esc(fmtDay(s.starts_at))}<br><span class="meta">to ${esc(fmtDay(s.ends_at))}</span></div>
-      <div class="grow"><div class="t">${esc(sitLabel(s))}</div><div class="meta">${s.kind === 'trade' ? 'Trade days' : 'Watch my pup'}${s.care_notes && iSit ? ` \u00b7 ${esc(s.care_notes.slice(0, 120))}` : ''}</div>${s.checkin_note ? `<div class="meta">Check-in: ${esc(s.checkin_note)}</div>` : ''}</div>
+      <div class="grow"><div class="t">${esc(sitLabel(s))}</div><div class="meta">${s.kind === 'trade' ? 'Trade days' : 'Pup sitting'}${s.care_notes && iSit ? ` \u00b7 ${esc(s.care_notes.slice(0, 120))}` : ''}</div>${s.checkin_note ? `<div class="meta">Check-in: ${esc(s.checkin_note)}</div>` : ''}</div>
       ${s.status === 'asked' && iSit ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="no">Can\u2019t this time</button><button class="b small" data-sit="${esc(s.id)}" data-a="yes">Yes, happy to</button>` : ''}
       ${s.status === 'accepted' && iSit ? `<button class="b small ghost" data-sit="${esc(s.id)}" data-a="checkin">Send a check-in</button>` : ''}
       ${s.status === 'accepted' && !iSit && isPast(s.starts_at) ? `<button class="b small" data-sit="${esc(s.id)}" data-a="thanks">Say thanks</button>` : ''}
@@ -1253,7 +1275,7 @@ async function askSitDialog() {
   const t = new Date(); t.setDate(t.getDate() + 3); t.setHours(9, 0, 0, 0); const e = new Date(t); e.setDate(e.getDate() + 2);
   openDialog(`${head('Ask for a <em>sitter</em>')}<div class="dbody">${friends.length ? `<div class="form">
     <div class="field"><label>Who</label>${chips('sw', friends.map((d) => d.name), [])}<p class="hint">${kept('Only pups in your pack you\u2019ve matched with.')}</p></div>
-    <div class="field"><label>What</label><select id="sk"><option value="watch">Watch my pup</option><option value="trade">Trade days</option></select></div>
+    <div class="field"><label>What</label><select id="sk"><option value="watch">Pup sitting</option><option value="trade">Trade days</option></select></div>
     <div class="grid2"><div class="field"><label for="ss">From</label><input id="ss" type="datetime-local" value="${localInput(t.toISOString())}"></div><div class="field"><label for="se">Until</label><input id="se" type="datetime-local" value="${localInput(e.toISOString())}"></div></div>
     <div class="field"><label for="sn">Care notes</label><textarea id="sn" maxlength="1500">${esc(prefill)}</textarea><p class="hint">${kept('Filled in from your care card. The microchip stays out.')}</p></div><p class="err" id="serr"></p></div>`
     : `<p class="meta">${kept('Sitting is for your pack. Add pups you\u2019ve matched with to your pack first, from the Pack tab.')}</p>`}</div>
@@ -1279,14 +1301,14 @@ function checkinDialog(s) {
 }
 
 /* ---------- Borrow (Borrow.swift) ---------- */
-const BORROW_KINDS_DOG = [['Walk', 'A walk around the neighborhood'], ['Playdate at my place', 'A day visit at the borrower\u2019s home', 'Day visits'], ['Sleepover', 'One night away', null, true], ['Holiday stay', 'A few nights while you travel', null, true]];
+const BORROW_KINDS_DOG = [['Walk', 'A walk around the neighborhood'], ['Day visit', 'A day visit at the borrower\u2019s home', 'Day visits'], ['Sleepover', 'One night away', null, true], ['Holiday stay', 'A few nights while you travel', null, true]];
 const BORROW_KINDS_CAT = [['Cuddle visit', 'Play and cuddles at your place, with you home'], ['Drop-in visit', 'Food, water, litter, and a little company while you\u2019re out']];
 const LEAD = ['On lead only', 'Off-lead in fenced areas', 'Off-lead okay'];
-const HANDOFF = ['I\u2019ll drop off', 'Pick up from me', 'Either works'];
-const HOUSE_DOG = ['Only my treats', 'No people food', 'No dog parks', 'No car rides', 'Keep away from other dogs', 'Stays off furniture', 'Crate when alone', 'Send a photo update', 'Wipe paws after walks'];
-const HOUSE_CAT = ['Keep doors closed', 'Indoor only, no exceptions', 'Scoop the litter', 'Fresh water', 'No picking up', 'Let them come to you', 'Only my treats', 'No people food', 'Send a photo update'];
+const HANDOFF = ['You drop off', 'They pick up', 'Either works'];
+const HOUSE_DOG = ['Only treats from home', 'No people food', 'No dog parks', 'No car rides', 'Keep away from other dogs', 'Stays off furniture', 'Crate when alone', 'Send a photo update', 'Wipe paws after walks'];
+const HOUSE_CAT = ['Keep doors closed', 'Indoor only, no exceptions', 'Scoop the litter', 'Fresh water', 'No picking up', 'Let them come to you', 'Only treats from home', 'No people food', 'Send a photo update'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], PARTS = ['Morning', 'Midday', 'Evening'];
-const kindLabel = (k) => (k === 'Playdate at my place' ? 'Day visit' : k);
+const kindLabel = (k) => k;
 async function lendDialog() {
   const { data } = await sb.from('furplay_borrow_settings').select('*').eq('dog', S.me.id).maybeSingle();
   const st = data || { open: false, allowed: isCat(S.me) ? ['Cuddle visit'] : ['Walk'], times: [], note: '', walk_minutes: 30, radius_miles: 3, lead: 'On lead only', handoff: 'Either works', house_rules: [] };
@@ -1450,13 +1472,13 @@ VIEWS.borrowInbox = async (el) => {
 };
 
 /* ---------- Away soon (AwaySoon.swift): never public ---------- */
-const AWAY_KINDS = [['Drop-ins', 'Drop-ins'], ['Walks', 'Walks'], ['Overnight at my place', 'Overnight at my place'], ['Stay at yours', 'Stay at yours'], ['Cuddle visits', 'Cuddle visits for cats']];
-const AWAY_KIND_HELPER = { 'Overnight at my place': 'Overnights at their place', 'Stay at yours': 'A stay at your place' };
+const AWAY_KINDS = [['Drop-ins', 'Drop-ins'], ['Walks', 'Walks'], ['Overnight at home', 'Overnight at home'], ['Stay at yours', 'Stay at their place'], ['Cuddle visits', 'Cuddle visits for cats']];
+const AWAY_KIND_HELPER = { 'Overnight at home': 'Overnights at their place', 'Stay at yours': 'A stay at your place' };
 const AUDIENCE = [['pack', 'My pack'], ['matches', 'Matches'], ['friends', 'Specific friends']];
 const AWAY_HANDOFF = ['Meet in person', 'Lockbox or door code', 'Drop pets at yours', 'Doorman or concierge'];
-const SWEETENERS = ['Treats on me', 'Gift card', 'Dinner on me', 'Fur Elise goodies', 'Custom'];
+const SWEETENERS = ['Treats on you', 'Gift card', 'Dinner on you', 'Fur Elise goodies', 'Custom'];
 function thankYou(r) {
-  const parts = (r.sweeteners || []).map((s) => (s === 'Gift card' && r.gift_amount ? `a $${r.gift_amount} gift card` : s === 'Treats on me' ? 'treats' : s === 'Dinner on me' ? 'dinner' : s === 'Fur Elise goodies' ? 'Fur Elise goodies' : s === 'Custom' ? (r.sweetener_note || '') : s)).filter(Boolean);
+  const parts = (r.sweeteners || []).map((s) => (s === 'Gift card' && r.gift_amount ? `a $${r.gift_amount} gift card` : s === 'Treats on you' ? 'treats' : s === 'Dinner on you' ? 'dinner' : s === 'Fur Elise goodies' ? 'Fur Elise goodies' : s === 'Custom' ? (r.sweetener_note || '') : s)).filter(Boolean);
   if (!parts.length) return '';
   const list = parts.length < 3 ? parts.join(' and ') : `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`;
   return `A little thank-you: ${list}.`;
