@@ -39,7 +39,7 @@ h1 { font: 400 42px/1.05 var(--serif); margin: 0 0 6px; letter-spacing: -0.01em;
 h1 em, h2 em { font-style: italic; }
 h2 { font: 400 26px/1.15 var(--serif); margin: 0 0 10px; }
 h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
-.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 22px 2px 8px; }
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 2px 8px; }
 .sub { color: var(--muted); margin: 0 0 24px; max-width: 600px; }
 .meta { color: var(--muted); font-size: 13px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 18px 20px; margin: 0 0 14px; }
@@ -63,7 +63,7 @@ h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 .tag.wait { background: var(--sand); border-color: var(--sand); color: var(--ink); }
 .tag.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .tag.no { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
-.badge { font-size: 10px; font-weight: 700; letter-spacing: .08em; padding: 2px 6px; border-radius: 99px; background: var(--sand-text); color: var(--bg); vertical-align: 2px; margin-left: 6px; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--sand); color: var(--sand-text); vertical-align: 2px; margin-left: 6px; }
 .empty { color: var(--muted); padding: 22px 2px; }
 .bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); }
 .bar span { display: block; height: 100%; }
@@ -99,7 +99,7 @@ h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 
 /* Forms */
 .form { display: grid; gap: 14px; }
-.field label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.field label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
 .field .hint { font-size: 12.5px; color: var(--muted); margin: 5px 0 0; }
 .field input:not([type=checkbox]):not([type=color]), .field select, .field textarea, input.plain, textarea.plain, select.plain {
   width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); outline: none; }
@@ -148,7 +148,7 @@ table.chart { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6
 table.chart th, table.chart td { padding: 8px 6px; border-top: 1px solid var(--line); text-align: center; vertical-align: top; }
 table.chart th:first-child, table.chart td:first-child { text-align: left; }
 table.chart thead th { border-top: 0; font-weight: 600; }
-table.chart .sec td { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding-top: 16px; }
+table.chart .sec td { font-size: 13px; font-weight: 600; color: var(--muted); padding-top: 16px; }
 .yes { font-weight: 700; }
 .no { color: var(--muted); }
 
