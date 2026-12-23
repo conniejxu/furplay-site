@@ -271,7 +271,7 @@ function renderSignIn(mode = 'password', note = '') {
     <a class="brand" href="/"><img src="/icon.png" alt=""><span class="wordmark">fur<em>play</em></span></a>
     <div class="card">
       <h2 style="text-align:center">${mode === 'verify' ? 'Check your <em>inbox</em>' : 'Playdates for <em>your pup</em>'}</h2>
-      <p class="meta" style="text-align:center;margin:-4px 0 16px">${kept(mode === 'verify' ? 'We sent a code to your email. Type it here.' : 'Sign in with the same account as the app. New here? We set up your account as you sign in.')}</p>
+      <p class="meta" style="text-align:center;margin:-4px 0 16px">${kept(mode === 'verify' ? 'We sent a code to your email. Type it here.' : 'Free to use. Sign in with the same account as the app, or start a new one here.')}</p>
       ${mode === 'verify' ? '' : `<div class="tabs" role="tablist">
         <button role="tab" aria-selected="${mode === 'password'}" data-mode="password">Password</button>
         <button role="tab" aria-selected="${mode === 'code'}" data-mode="code">Email a code</button></div>`}
