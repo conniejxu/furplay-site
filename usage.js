@@ -23,8 +23,10 @@
   function flush(beacon) {
     if (!q.length) return;
     var body = JSON.stringify({ api_key: KEY, batch: q.splice(0, 100) });
-    if (beacon && navigator.sendBeacon) navigator.sendBeacon(URL, new Blob([body], { type: 'application/json' }));
-    else fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+    // text/plain keeps the request "simple": browsers refuse a cross-site beacon or keepalive
+    // fetch with an application/json body, and PostHog reads the JSON either way.
+    if (beacon && navigator.sendBeacon && navigator.sendBeacon(URL, new Blob([body], { type: 'text/plain' }))) return;
+    fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: body, keepalive: true }).catch(function () {});
   }
   function endScreen() {
     if (!screen) return;
@@ -50,5 +52,8 @@
     if (max > 0) maxScroll = Math.max(maxScroll, Math.round(100 * h.scrollTop / max));
   }, { passive: true });
   addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { endScreen(); openedAt = Date.now(); maxScroll = 0; flush(true); } });
+  addEventListener('pagehide', function () { flush(true); });
+  setInterval(flush, 10000); // short visits never reach 20 events, so send what we have every 10 s
   log('app_open');
+  flush();
 })();
