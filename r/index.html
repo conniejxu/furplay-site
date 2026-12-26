@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A month of Furplay Plus, from a friend</title>
+<meta name="description" content="A friend invited you to Furplay. Join with their code for a longer free trial of Furplay Plus.">
+<meta name="robots" content="noindex">
+<meta name="apple-itunes-app" content="app-id=6842365030">
+<link rel="icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Newsreader:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+  :root { --cream:#FCF6F1; --ink:#2E1F18; --rose:#C4877A; --blush:#F5E1E2; --muted:#7A6A62; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--cream); color:var(--ink); font-family:Montserrat, system-ui, sans-serif;
+         display:flex; align-items:center; justify-content:center; padding:28px 20px; }
+  main { width:100%; max-width:420px; text-align:center; }
+  img.icon { width:88px; height:88px; border-radius:22px; box-shadow:0 6px 24px rgba(46,31,24,.12); }
+  h1 { font-family:Newsreader, Georgia, serif; font-style:italic; font-weight:500; font-size:40px; line-height:1.1; margin:22px 0 10px; }
+  p { font-size:16px; line-height:1.5; color:var(--muted); margin:0 0 18px; }
+  .code { display:inline-block; font-weight:600; letter-spacing:.08em; font-size:20px; background:var(--blush);
+          padding:10px 18px; border-radius:14px; margin:4px 0 22px; color:var(--ink); }
+  a.btn { display:block; text-decoration:none; font-weight:600; font-size:16px; padding:16px; border-radius:999px; margin:10px 0; }
+  a.primary { background:var(--ink); color:#fff; }
+  a.secondary { border:1.5px solid var(--ink); color:var(--ink); }
+  .small { font-size:13px; margin-top:22px; }
+  .small a { color:var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <img class="icon" src="/icon.png" alt="Furplay">
+  <h1>From a friend</h1>
+  <p>A friend invited you to Furplay, where pups find playdates nearby. Join with their code and you'll get a longer free trial of Furplay Plus.</p>
+  <div class="code" id="code" hidden></div>
+  <a class="btn primary" id="open" href="furplay://invite">Open in Furplay</a>
+  <a class="btn secondary" href="https://apps.apple.com/app/id6842365030">Get Furplay on the App Store</a>
+  <p class="small" id="later">New to Furplay? Download it, set up your pup, then come back and tap Open in Furplay.</p>
+  <p class="small">The free trial comes from an Apple offer code and is for new Plus members. Furplay never shows where anyone lives. <a href="/privacy/">Privacy</a></p>
+</main>
+<script>
+  // Only letters and numbers, so nothing odd ends up in the app link.
+  // furplay.app/r/CODE (sent here by 404.html as /r/?c=CODE) or /r/?c=CODE.
+  var fromPath = location.pathname.replace(/^\/r\/?/, '').split('/')[0];
+  var raw = new URLSearchParams(location.search).get('c') || fromPath || '';
+  var code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+  if (code) {
+    var el = document.getElementById('code');
+    el.textContent = 'Code ' + code;
+    el.hidden = false;
+    document.getElementById('open').href = 'furplay://invite?code=' + encodeURIComponent(code);
+    document.getElementById('later').textContent =
+      'New to Furplay? Download it and set up your pup, then come back and tap Open in Furplay, or enter code ' + code + ' under Profile, Give a month.';
+  }
+</script>
+</body>
+</html>
