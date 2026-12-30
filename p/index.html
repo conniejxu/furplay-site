@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A pet on Furplay</title>
+<meta name="description" content="A pet profile shared from Furplay.">
+<meta name="robots" content="noindex">
+<meta name="apple-itunes-app" content="app-id=6842365030">
+<link rel="icon" href="/icon.png">
+<!-- Dec 30 2026. Reads furplay_public_pet and posts to the furplay-found Edge Function. furplay.app/p/TOKEN arrives here through 404.html as /p/?t=TOKEN.
+     ?f=1 opens the If found view (the QR code on a tag). A lost pet always opens it. No outside scripts or fonts. -->
+<style>
+  :root { --cream:#FCF6F1; --card:#FFFDFB; --ink:#2E1F18; --rose:#C4877A; --blush:#F5E1E2; --muted:#7A6A62; --line:#EEE1DB; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--cream); color:var(--ink); font-family:-apple-system, system-ui, "Segoe UI", sans-serif;
+         display:flex; justify-content:center; padding:28px 18px 40px; }
+  main { width:100%; max-width:440px; }
+  .photo { width:148px; height:148px; border-radius:50%; object-fit:cover; display:block; margin:6px auto 14px; background:var(--blush);
+           box-shadow:0 6px 24px rgba(46,31,24,.12); }
+  h1 { font-family:"New York", Georgia, serif; font-style:italic; font-weight:500; font-size:40px; line-height:1.1; margin:0 0 6px; text-align:center; }
+  .sub { text-align:center; color:var(--muted); margin:0 0 20px; font-size:16px; }
+  .banner { background:var(--rose); color:#fff; border-radius:18px; padding:14px 16px; margin:0 0 16px; }
+  .banner b { display:block; font-size:18px; margin-bottom:4px; }
+  .banner.good { background:#6E8B6B; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px; margin:0 0 14px; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:6px 0; font-size:15px; }
+  .row span:first-child { color:var(--muted); }
+  .row span:last-child { text-align:right; overflow-wrap:anywhere; }
+  label { display:block; font-size:14px; font-weight:600; margin:10px 0 6px; }
+  textarea, input { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); }
+  textarea { min-height:110px; resize:vertical; }
+  .hp { position:absolute; left:-9999px; }
+  button, a.btn { display:block; width:100%; text-align:center; text-decoration:none; font:inherit; font-weight:600; font-size:16px;
+                  padding:15px; border-radius:999px; margin:12px 0 0; border:0; cursor:pointer; }
+  .primary { background:var(--ink); color:#fff; }
+  .secondary { background:transparent; color:var(--ink); border:1.5px solid var(--ink) !important; }
+  .note { font-size:13px; color:var(--muted); line-height:1.45; margin:10px 0 0; }
+  .made { text-align:center; margin:26px 0 0; color:var(--muted); font-size:14px; }
+  .made img { width:44px; height:44px; border-radius:11px; display:block; margin:0 auto 8px; }
+  .msg { font-size:15px; margin:12px 0 0; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div id="loading" class="sub">Loading…</div>
+
+  <section id="none" hidden>
+    <h1>This link is off</h1>
+    <p class="sub">The owner turned this page off or it expired. If you found a pet, a vet or shelter can scan their microchip.</p>
+  </section>
+
+  <section id="pet" hidden>
+    <img id="photo" class="photo" alt="" hidden>
+    <h1 id="name"></h1>
+    <p id="breed" class="sub"></p>
+
+    <div id="lostBanner" class="banner" hidden><b id="lostTitle"></b><span id="lostWhere"></span><div id="lostNote" class="note" style="color:#fff"></div></div>
+    <div id="foundBanner" class="banner good" hidden><b id="foundTitle"></b>Thank you to everyone who helped look.</div>
+
+    <div id="found" class="card" hidden>
+      <h2 id="foundAsk"></h2>
+      <p class="note" style="margin-top:0">Your message goes to the owner through Furplay. You won't see their phone number or address, and they only see what you type here.</p>
+      <form id="form">
+        <label for="message">Message</label>
+        <textarea id="message" maxlength="600" required placeholder="Where you saw them, and how they're doing"></textarea>
+        <label for="reply">How they can reach you (optional)</label>
+        <input id="reply" maxlength="120" autocomplete="tel" placeholder="Phone or email">
+        <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="primary" id="send" type="submit">Contact owner</button>
+        <p id="sent" class="msg" role="status" hidden></p>
+      </form>
+    </div>
+
+    <div id="care" class="card" hidden><h2>Care card</h2><div id="careRows"></div></div>
+    <div id="vet" class="card" hidden><h2>Vet</h2><div id="vetRows"></div></div>
+    <div id="chip" class="card" hidden><h2>Microchip</h2><div id="chipRows"></div></div>
+    <a id="toFound" class="btn secondary" href="#" hidden>Found this pet?</a>
+  </section>
+
+  <div class="made">
+    <img src="/icon.png" alt="">
+    Made with Furplay
+    <a class="btn primary" href="https://apps.apple.com/app/id6842365030">Join Furplay</a>
+    <p class="note">Pet profiles, due date reminders, a dog-friendly map, and playdates. <a href="/privacy/" style="color:var(--ink)">Privacy</a></p>
+  </div>
+</main>
+<script>
+(function () {
+  var API = 'https://bkrhwgffmqufqlpgsssj.supabase.co';
+  var KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
+  var q = new URLSearchParams(location.search);
+  var fromPath = location.pathname.replace(/^\/p\/?/, '').split('/')[0];
+  var token = (q.get('t') || fromPath || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+  var wantFound = q.get('f') === '1';
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id, on) { $(id).hidden = !on; }
+  function rows(el, pairs) {
+    pairs.forEach(function (p) {
+      if (!p[1]) return;
+      var r = document.createElement('div'); r.className = 'row';
+      var a = document.createElement('span'); a.textContent = p[0];
+      var b = document.createElement('span'); b.textContent = p[1];
+      r.appendChild(a); r.appendChild(b); el.appendChild(r);
+    });
+    return el.children.length > 0;
+  }
+  function none() { show('loading', false); show('none', true); }
+  if (token.length < 12) return none();
+
+  fetch(API + '/rest/v1/rpc/furplay_public_pet', {
+    method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY }, body: JSON.stringify({ p_token: token })
+  }).then(function (r) { return r.ok ? r.json() : null; }).then(function (pet) {
+    show('loading', false);
+    if (!pet || pet.off) return none();
+    var name = pet.name || 'This pet';
+    document.title = pet.lost ? name + ' is lost' : name + ' on Furplay';
+    $('name').textContent = name;
+    $('breed').textContent = pet.breed || (pet.species === 'cat' ? 'Cat' : 'Dog');
+    if (pet.photo && /^https:\/\//.test(pet.photo)) { $('photo').src = pet.photo; $('photo').alt = name; show('photo', true); }
+    show('pet', true);
+    if (pet.found && !pet.lost) { $('foundTitle').textContent = name + ' is home'; show('foundBanner', true); }
+    if (pet.lost) {
+      $('lostTitle').textContent = name + ' is lost';
+      $('lostWhere').textContent = pet.lostArea ? 'Last seen near ' + pet.lostArea + '.' : '';
+      $('lostNote').textContent = pet.lostNote || '';
+      show('lostBanner', true);
+    }
+    var foundView = pet.lost || wantFound;
+    $('foundAsk').textContent = pet.lost ? 'Seen ' + name + '?' : 'Found ' + name + '?';
+    show('found', foundView && !pet.found);
+    show('toFound', !foundView && !pet.found);
+    $('toFound').textContent = 'Found ' + name + '?';
+    $('toFound').onclick = function (e) { e.preventDefault(); show('found', true); show('toFound', false); $('message').focus(); };
+    if (pet.care) show('care', rows($('careRows'), [['Food', pet.care.feeding], ['Walks', pet.care.walks], ['Meds', pet.care.meds], ['Allergies', pet.care.allergies], ['Good to know', pet.care.notes]]));
+    if (pet.vet) show('vet', rows($('vetRows'), [['Name', pet.vet.name], ['Phone', pet.vet.phone]]));
+    if (pet.chip) show('chip', rows($('chipRows'), [['Number', pet.chip]]));
+  }).catch(function () { show('loading', false); $('loading').textContent = 'We couldn\u2019t load this page. Check your connection and try again.'; show('loading', true); });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = $('send'); btn.disabled = true; btn.textContent = 'Sending…';
+    fetch(API + '/functions/v1/furplay-found', {
+      method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY },
+      body: JSON.stringify({ token: token, message: $('message').value, reply: $('reply').value, website: $('website').value })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (res) {
+      $('sent').textContent = res.ok ? 'Sent. Thank you for helping. The owner gets your message right away.' : (res.j.error || 'Something went wrong. Please try again.');
+      show('sent', true);
+      btn.disabled = false; btn.textContent = res.ok ? 'Send another message' : 'Contact owner';
+      if (res.ok) { $('message').value = ''; }
+    }).catch(function () {
+      $('sent').textContent = 'We couldn\u2019t send that. Check your connection and try again.'; show('sent', true);
+      btn.disabled = false; btn.textContent = 'Contact owner';
+    });
+  });
+})();
+</script>
+</body>
+</html>
